@@ -50,3 +50,10 @@ export function stack(system, width = STACK_W, gap = 12, rowGap = 30) {
   });
   return { nodes: placed, height: filled.length * (NODE_H + rowGap) - rowGap };
 }
+
+/** Edges a lab run lights on step i: from any node of the previous step into this one. */
+export function litEdges(system, i) {
+  const prev = system.flow[i - 1]?.nodes ?? [];
+  const cur = system.flow[i].nodes;
+  return system.edges.filter(([a, b]) => prev.includes(a) && cur.includes(b));
+}

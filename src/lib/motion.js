@@ -7,6 +7,23 @@ import 'lenis/dist/lenis.css';
 gsap.registerPlugin(ScrollTrigger, SplitText);
 
 const EASE = 'expo.out';
+let lenis = null; // live instance while smooth scroll runs, for the palette's jumps
+
+/** Scroll to a section by id: through Lenis when it runs, natively otherwise. */
+export function scrollToId(id) {
+  const el = document.getElementById(id);
+  // start first: a later start() (palette closing) would reset and cancel the scroll in flight
+  if (lenis) {
+    lenis.start();
+    lenis.scrollTo(el); // Lenis applies the CSS scroll-padding-top itself
+  }
+  else el?.scrollIntoView();
+}
+
+/** Freeze page scroll under a modal (Lenis listens to the wheel even behind a dialog). */
+export function setScrollLock(on) {
+  if (lenis) on ? lenis.stop() : lenis.start();
+}
 const once = (trigger, start = 'top 86%') => ({ trigger, start, once: true });
 
 /**
@@ -23,20 +40,21 @@ export function initMotion(root) {
     ({ conditions }) => {
       scrollState(root);
       if (!conditions.motion) return;
+      const intro = curtain(root);
 
       // Lenis and ScrollTrigger on one loop: the GSAP ticker drives Lenis (seconds -> ms)
-      const lenis = new Lenis({ autoRaf: false, anchors: { offset: -72 } });
+      lenis = new Lenis({ autoRaf: false, anchors: true });
       lenis.on('scroll', ScrollTrigger.update);
       const tick = (t) => lenis.raf(t * 1000);
       gsap.ticker.add(tick);
       gsap.ticker.lagSmoothing(0);
 
-      hero(root, q);
+      hero(root, q, intro);
       headings(q);
       aboutLead(q);
       experience(q);
       skills(q);
-      contact(root);
+      q('[data-band]').forEach(band);
 
       // remaining blocks: one batched fade-up instead of a trigger per element
       gsap.set(q('[data-reveal]'), { autoAlpha: 0, y: 32 });
@@ -57,13 +75,14 @@ export function initMotion(root) {
       );
 
       const off = q('.schematic').map((el) => schematic(el, conditions.fine));
-      if (conditions.fine) off.push(...q('[data-magnetic]').map(magnetic), crosshair(root));
+      if (conditions.fine) off.push(...q('[data-magnetic]').map(magnetic), crosshair(root), cursor(root));
 
       return () => {
         off.forEach((fn) => fn());
         gsap.ticker.remove(tick);
         gsap.ticker.lagSmoothing(500, 33);
         lenis.destroy();
+        lenis = null;
       };
     },
   );
@@ -88,7 +107,7 @@ function scrollState(root) {
 }
 
 /** The authored moment: letters of the name rise and settle in sequence while the drawing rules extend. */
-function hero(root, q) {
+function hero(root, q, intro) {
   SplitText.create(q('[data-split-hero]'), {
     type: 'words,chars',
     autoSplit: true,
@@ -100,26 +119,27 @@ function hero(root, q) {
         duration: 1.25,
         ease: EASE,
         stagger: 0.032,
-        delay: 0.1,
+        delay: intro,
       }),
   });
   SplitText.create(q('[data-hero-role]'), {
     type: 'lines,words',
     mask: 'lines',
     autoSplit: true,
-    onSplit: (self) => gsap.from(self.words, { yPercent: 110, duration: 1.1, ease: EASE, stagger: 0.07, delay: 0.55 }),
+    onSplit: (self) => gsap.from(self.words, { yPercent: 110, duration: 1.1, ease: EASE, stagger: 0.07, delay: intro + 0.45 }),
   });
 
   gsap
-    .timeline({ defaults: { ease: EASE, duration: 1.3 } })
+    .timeline({ defaults: { ease: EASE, duration: 1.3 }, delay: intro })
     .from(q('[data-hero-rule]'), { scaleX: 0, transformOrigin: 'left center', duration: 1.8, stagger: 0.1 }, 0.15)
     .from(q('[data-hero-fade]'), { autoAlpha: 0, y: 18, stagger: 0.08, duration: 1.1 }, 0.7);
 
-  gsap.to(q('[data-hero-name]'), {
-    yPercent: -18,
-    ease: 'none',
-    scrollTrigger: { trigger: root.querySelector('.hero'), start: 'top top', end: 'bottom top', scrub: true },
-  });
+  // kinetic cover: the two name lines slide apart as the page leaves the hero
+  const leave = { trigger: root.querySelector('.hero'), start: 'top top', end: 'bottom top', scrub: true };
+  const [a, b] = q('[data-hero-line]');
+  gsap.to(a, { xPercent: -8, ease: 'none', scrollTrigger: leave });
+  gsap.to(b, { xPercent: 6, ease: 'none', scrollTrigger: leave });
+  gsap.to(q('[data-hero-name]'), { yPercent: -14, ease: 'none', scrollTrigger: leave });
 }
 
 /** Section headings and project names: characters rise out of their line mask. */
@@ -177,9 +197,19 @@ function skills(q) {
   );
 }
 
-/** The navy band opens out of a rounded inset as it arrives. */
-function contact(root) {
-  const el = root.querySelector('.contact');
+/** Intro curtain: name and year flash, then the ink panel lifts away (0.8s). Returns when the page is revealed. */
+function curtain(root) {
+  const el = root.querySelector('.curtain');
+  gsap
+    .timeline({ onComplete: () => gsap.set(el, { display: 'none' }) })
+    .from(el.children, { yPercent: 100, autoAlpha: 0, duration: 0.3, ease: 'power3.out', stagger: 0.05 })
+    .to(el.children, { autoAlpha: 0, duration: 0.15 }, 0.42)
+    .to(el, { yPercent: -100, duration: 0.38, ease: 'power4.inOut' }, 0.42);
+  return 0.55;
+}
+
+/** Dark bands open out of a rounded inset as they arrive. */
+function band(el) {
   gsap.fromTo(
     el,
     { clipPath: 'inset(6% 3% 0% 3% round 28px)' },
@@ -269,5 +299,45 @@ function crosshair(root) {
     hero.removeEventListener('pointermove', move);
     hero.removeEventListener('pointerleave', leave);
     hero.removeEventListener('pointerenter', enter);
+  };
+}
+
+/**
+ * Dot and ring that trail the pointer. Over [data-cursor] the ring becomes a
+ * pill carrying that label; over other links and buttons it swells.
+ */
+function cursor(root) {
+  // two layers: the blended mark, and the label outside the blend so it keeps palette colours
+  const [el, label] = root.querySelectorAll('.cursor');
+  const html = document.documentElement;
+  const x = gsap.quickTo([el, label], 'x', { duration: 0.35, ease: 'power3' });
+  const y = gsap.quickTo([el, label], 'y', { duration: 0.35, ease: 'power3' });
+  html.classList.add('has-cursor');
+
+  const move = (e) => {
+    x(e.clientX);
+    y(e.clientY);
+  };
+  const over = (e) => {
+    const tagged = e.target.closest('[data-cursor]');
+    label.textContent = tagged ? tagged.dataset.cursor : '';
+    el.classList.toggle('is-label', !!tagged);
+    label.classList.toggle('is-label', !!tagged);
+    el.classList.toggle('is-link', !tagged && !!e.target.closest('a, button, summary, [role="button"]'));
+  };
+  const enter = () => [el, label].forEach((c) => c.classList.add('is-on'));
+  const out = () => [el, label].forEach((c) => c.classList.remove('is-on'));
+  window.addEventListener('pointermove', move);
+  document.addEventListener('pointerover', over);
+  document.addEventListener('pointerenter', enter);
+  document.addEventListener('pointerleave', out);
+  window.addEventListener('pointermove', enter, { once: true });
+  return () => {
+    html.classList.remove('has-cursor');
+    window.removeEventListener('pointermove', move);
+    window.removeEventListener('pointermove', enter);
+    document.removeEventListener('pointerover', over);
+    document.removeEventListener('pointerenter', enter);
+    document.removeEventListener('pointerleave', out);
   };
 }

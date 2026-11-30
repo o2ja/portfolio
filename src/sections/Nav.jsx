@@ -1,4 +1,5 @@
 import Roll from '../components/Roll';
+import { isMac } from '../components/Palette';
 
 const LINKS = [
   { href: '#work', label: 'Work' },
@@ -7,7 +8,7 @@ const LINKS = [
   { href: '#about', label: 'About' },
 ];
 
-export default function Nav() {
+export default function Nav({ onPalette }) {
   return (
     <header className="nav">
       <nav className="shell nav__bar" aria-label="Primary">
@@ -23,9 +24,15 @@ export default function Nav() {
             </li>
           ))}
         </ul>
-        <a href="#contact" className="btn btn--solid btn--sm">
-          <Roll>Contact</Roll>
-        </a>
+        <div className="nav__end">
+          <button type="button" className="nav__cmd mono" onClick={onPalette} aria-label="Open command palette" aria-haspopup="dialog">
+            <kbd>{isMac ? '⌘' : 'Ctrl'}</kbd>
+            <kbd>K</kbd>
+          </button>
+          <a href="#contact" className="btn btn--solid btn--sm">
+            <Roll>Contact</Roll>
+          </a>
+        </div>
       </nav>
     </header>
   );

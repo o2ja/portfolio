@@ -18,7 +18,7 @@ export default function Contact() {
   };
 
   return (
-    <footer id="contact" className="contact" aria-labelledby="contact-title">
+    <footer id="contact" className="contact" aria-labelledby="contact-title" data-band>
       <div className="shell">
         <Heading id="contact-title">Let&apos;s build something.</Heading>
         <p className="contact__lede" data-reveal>

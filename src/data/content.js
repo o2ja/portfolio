@@ -85,6 +85,7 @@ export const projects = [
     tagline: 'B2B Vendor Rebate & Procurement Platform',
     role: 'Full-Stack Engineer',
     liveUrl: 'https://veyrarecover.com',
+    summary: 'Rebate tracking, auditing and claim recovery for finance and procurement teams. Every calculation leaves an audit trail.',
     stack: ['React', 'TypeScript', 'Python', 'Recharts', 'Resend', 'Vercel'],
     highlights: [
       'Architected an end-to-end B2B FinTech platform automating vendor rebate tracking, auditing, and claim recovery for finance and procurement teams.',
@@ -92,6 +93,13 @@ export const projects = [
       'Built a unified dashboard featuring interactive analytics, two-factor authentication (2FA), automated email notifications, and unit/E2E test coverage.',
     ],
     system: {
+      flow: [
+        { nodes: ['ledger'], log: 'Parsing ledger.csv' },
+        { nodes: ['ingest'], log: 'Ingested' },
+        { nodes: ['engine'], log: 'Matching 3-tier rebate' },
+        { nodes: ['audit'], log: 'Audit logged' },
+        { nodes: ['claim'], log: 'Claim ready' },
+      ],
       caption: 'Agreements and ledgers flow through ingestion into the rebate engine; every result is audited before a claim goes out.',
       nodes: [
         { id: 'agree', label: 'Supplier agreements', x: 20, y: 40, w: 180 },
@@ -116,6 +124,7 @@ export const projects = [
     id: 'dopa',
     name: 'Dopa Cafe',
     tagline: 'Full-Stack POS, Ordering & Thermal Printing System',
+    summary: 'Cloud ordering and an on-premise POS that prints to every station, with Arabic and English receipts.',
     role: 'Full-Stack Engineer',
     stack: ['Next.js', 'TypeScript', 'Prisma', 'PostgreSQL', 'Docker', 'Node.js (ESC/POS, Canvas)', 'PWA'],
     highlights: [
@@ -124,6 +133,13 @@ export const projects = [
       'Implemented provider-agnostic payment gateway webhooks, an Excel-to-database menu importer (138+ items), shift Z-report reconciliation, and a virtual printer simulator for E2E QA testing.',
     ],
     system: {
+      flow: [
+        { nodes: ['qr'], log: 'QR Order #42' },
+        { nodes: ['api'], log: 'Saved' },
+        { nodes: ['pos'], log: 'POS terminal' },
+        { nodes: ['bridge'], log: 'Print Bridge TCP/9100' },
+        { nodes: ['kitchen', 'cashier'], log: 'Kitchen & Cashier printed' },
+      ],
       caption: 'Cloud ordering feeds the on-premise POS, which hands receipts to a print bridge that drives each station over TCP/9100.',
       nodes: [
         { id: 'qr', label: 'Table QR ordering', x: 20, y: 40, w: 170 },
@@ -152,6 +168,7 @@ export const projects = [
     id: 'caffaine',
     name: 'CaffAIne',
     tagline: 'AI-Powered Coffee Shop & RAG Ordering Platform',
+    summary: 'A coffee-shop ordering platform whose AI menu assistant answers from the real menu, then leads straight to checkout.',
     role: 'Full-Stack Engineer',
     stack: ['Next.js', 'TypeScript', 'Python', 'RAG', 'LLM APIs'],
     highlights: [
@@ -159,6 +176,12 @@ export const projects = [
       'Designed relational data models, categorized menu workflows, and table QR checkout supporting Cash, Card, and CliQ payments.',
     ],
     system: {
+      flow: [
+        { nodes: ['guest'], log: 'Query' },
+        { nodes: ['retr'], log: 'FAISS Retrieval' },
+        { nodes: ['llm'], log: 'Grounded LLM Menu Match' },
+        { nodes: ['answer'], log: 'Recommendation' },
+      ],
       caption: 'A guest question retrieves grounded menu context before the LLM answers, and the recommendation leads straight to checkout.',
       nodes: [
         { id: 'guest', label: 'Guest question', x: 20, y: 60, w: 170 },
