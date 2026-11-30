@@ -1,39 +1,37 @@
-// Runnable checks for the orbit maths and the Selected Work registry: `npm run check`.
+// Content and diagram checks: `npm run check`.
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { offset } from '../src/lib/orbit.js';
-import { projects } from '../src/data/projects.js';
-import { capabilities } from '../src/data/capabilities.js';
+import path from 'node:path';
+import { projects, experience, skills } from '../src/data/content.js';
+import { route } from '../src/lib/schematic.js';
 
-// orbit wraparound: every card is always within half a lap of the front, for any count
-for (const n of [1, 2, 3, 4, 7]) {
-  for (let r = -10; r <= 10; r += 0.25) {
-    for (let i = 0; i < n; i++) {
-      const d = offset(i, r, n);
-      assert.ok(d >= -n / 2 && d < n / 2, `offset(${i}, ${r}, ${n}) = ${d}`);
-    }
-  }
-}
-assert.equal(offset(1, 0, 3), 1); // next card is one step right
-assert.equal(offset(2, 0, 3), -1); // last card wraps round to the left
-assert.equal(offset(0, 4, 3), -1); // unbounded positions wrap too
+// routing: side-by-side nodes join facing edges, stacked nodes join top/bottom
+assert.equal(route({ x: 0, y: 0, w: 100 }, { x: 200, y: 0, w: 100 }), 'M100 20H150V20H200');
+assert.equal(route({ x: 200, y: 0, w: 100 }, { x: 0, y: 100, w: 100 }), 'M200 20H150V120H100');
+assert.equal(route({ x: 0, y: 0, w: 100 }, { x: 0, y: 100, w: 100 }), 'M50 40V70H50V100');
+assert.equal(route({ x: 0, y: 100, w: 100 }, { x: 0, y: 0, w: 100 }), 'M50 100V70H50V40');
 
-// registry: ids unique, assets present, every preview package wired up
-const ids = new Set();
+// selected work: exactly the three CV projects, wired diagrams that fit the canvas
+assert.deepEqual(projects.map((p) => p.name), ['Veyra Recover', 'Dopa Cafe', 'CaffAIne']);
 for (const p of projects) {
-  assert.ok(!ids.has(p.id), `duplicate id ${p.id}`);
-  ids.add(p.id);
-  for (const file of [p.poster, p.posterSmall]) assert.ok(fs.existsSync(`public${file}`), `${p.id}: missing ${file}`);
-  if (p.previewStrategy === 'isolated-build') {
-    const dir = `previews/${p.slug}`;
-    assert.equal(p.previewEntry, `/${dir}/`, `${p.id}: previewEntry must be /${dir}/`);
-    for (const f of ['index.html', 'main.tsx', 'preview.json']) assert.ok(fs.existsSync(`${dir}/${f}`), `${p.id}: missing ${dir}/${f}`);
-    const { source } = JSON.parse(fs.readFileSync(`${dir}/preview.json`, 'utf8'));
-    assert.ok(fs.existsSync(`${dir}/${source}`), `${p.id}: export source ${source} not found`);
-  }
+  assert.equal(p.role, 'Full-Stack Engineer', `${p.id}: role`);
+  if (p.liveUrl) assert.match(p.liveUrl, /^https:\/\//, `${p.id}: liveUrl`);
+  const ids = new Set(p.system.nodes.map((n) => n.id));
+  assert.equal(ids.size, p.system.nodes.length, `${p.id}: duplicate node id`);
+  for (const n of p.system.nodes) assert.ok(n.x >= 0 && n.x + n.w <= 640 && n.y >= 0 && n.y + 40 <= 340, `${p.id}/${n.id}: off canvas`);
+  for (const [a, b] of p.system.edges) assert.ok(ids.has(a) && ids.has(b), `${p.id}: edge ${a}->${b}`);
+}
+assert.equal(experience.length, 2);
+assert.equal(skills.length, 5);
+
+// content integrity across everything that ships
+const files = ['index.html', ...fs.readdirSync('src', { recursive: true }).map((f) => path.join('src', f))].filter((f) =>
+  /\.(jsx?|css|html)$/.test(f),
+);
+const banned = [/founder/i, /certif/i, /oracle/i, /udemy/i, /\b\d+\+\s*(web|sites|websites|apps|clients)/i, /previews?\//];
+for (const f of files) {
+  const text = fs.readFileSync(f, 'utf8');
+  for (const re of banned) assert.ok(!re.test(text), `${f}: matches banned ${re}`);
 }
 
-// capability evidence must point at real projects
-for (const c of capabilities) for (const e of c.evidence) assert.ok(ids.has(e.project), `${c.id}: unknown project ${e.project}`);
-
-console.log(`ok: ${projects.length} projects, ${capabilities.length} capabilities`);
+console.log(`ok: ${projects.length} projects, ${files.length} files scanned`);

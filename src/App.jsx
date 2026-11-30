@@ -1,43 +1,38 @@
-import { useCallback, useEffect, useState } from 'react';
-import { MotionConfig } from 'framer-motion';
-import { projects } from './data/projects';
-import { scrollToId, startSmoothScroll } from './lib/smoothScroll';
+import { useLayoutEffect, useRef } from 'react';
+import { initMotion } from './lib/motion';
 import Nav from './sections/Nav';
 import Hero from './sections/Hero';
-import Intro from './sections/Intro';
+import About from './sections/About';
 import Work from './sections/Work';
-import Capabilities from './sections/Capabilities';
-import Archive from './sections/Archive';
-import Background from './sections/Background';
+import Experience from './sections/Experience';
+import Skills from './sections/Skills';
 import Contact from './sections/Contact';
 
 export default function App() {
-  const [activeId, setActiveId] = useState(projects[0].id);
-
-  useEffect(startSmoothScroll, []);
-
-  /** Hero bodies and capability evidence both route here: turn the orbit, then bring it into view. */
-  const showProject = useCallback((id) => {
-    setActiveId(id);
-    scrollToId('work');
-  }, []);
+  const root = useRef(null);
+  useLayoutEffect(() => initMotion(root.current), []);
 
   return (
-    // reducedMotion="user": Motion drops transform animations when the visitor asks for less motion
-    <MotionConfig reducedMotion="user">
+    <div ref={root}>
       <a className="skip-link" href="#main">
         Skip to content
       </a>
+      <div className="guides" aria-hidden="true">
+        <div className="shell">
+          <span />
+          <span />
+          <span />
+        </div>
+      </div>
       <Nav />
       <main id="main">
-        <Hero onShowProject={showProject} />
-        <Intro />
-        <Work activeId={activeId} onActiveChange={setActiveId} />
-        <Capabilities onShowProject={showProject} />
-        <Archive />
-        <Background />
-        <Contact />
+        <Hero />
+        <About />
+        <Work />
+        <Experience />
+        <Skills />
       </main>
-    </MotionConfig>
+      <Contact />
+    </div>
   );
 }

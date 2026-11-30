@@ -14,9 +14,8 @@ portfolio_redesign_launch_kit.zip
 skills-lock.json
 graphify-out/
 
-# project exports: only homepage/ is needed by the preview builds
-PORTFOLIO_EXPORT_*/*
-!PORTFOLIO_EXPORT_*/homepage/
+# local project exports (not part of the site)
+PORTFOLIO_EXPORT_*/
 
 # private
 Omar_Ajarmeh_CV.pdf
