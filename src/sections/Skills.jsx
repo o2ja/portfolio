@@ -8,10 +8,10 @@ export default function Skills() {
         <Heading id="skills-title">Skills</Heading>
         <dl className="skills">
           {skills.map((s) => (
-            <div key={s.group} className="skills__row" data-reveal>
+            <div key={s.group} className="skills__row">
               <dt>{s.group}</dt>
               <dd>
-                <ul className="tags">
+                <ul className="pills">
                   {s.items.map((i) => (
                     <li key={i}>{i}</li>
                   ))}

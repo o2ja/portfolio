@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ArrowDownRight } from 'lucide-react';
 import { profile } from '../data/content';
+import Roll from '../components/Roll';
 
 const clock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Amman', hour: '2-digit', minute: '2-digit' });
 
@@ -30,24 +31,24 @@ export default function Hero() {
 
         <h1 id="hero-title" className="hero__name" data-hero-name>
           <span className="line" data-hero-line>
-            <span>Omar Amjad</span>
+            <span data-split-hero>Omar Amjad</span>
           </span>{' '}
           <span className="line" data-hero-line>
-            <span>Al Ajarmeh</span>
+            <span data-split-hero>Al Ajarmeh</span>
           </span>
         </h1>
 
         <hr className="rule" data-hero-rule />
 
         <div className="hero__foot">
-          <p className="hero__role" data-hero-fade>
+          <p className="hero__role" data-hero-role>
             {profile.title}
           </p>
           <div data-hero-fade>
             <p className="hero__sub">{profile.sub}</p>
             <div className="hero__ctas">
               <a href="#work" className="btn btn--solid" data-magnetic>
-                View selected work
+                <Roll>View selected work</Roll>
                 <span className="btn__icon" aria-hidden="true">
                   <ArrowDownRight size={18} strokeWidth={1.75} />
                 </span>

@@ -1,16 +1,18 @@
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { SplitText } from 'gsap/SplitText';
 import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 
-gsap.registerPlugin(ScrollTrigger);
+gsap.registerPlugin(ScrollTrigger, SplitText);
 
 const EASE = 'expo.out';
+const once = (trigger, start = 'top 86%') => ({ trigger, start, once: true });
 
 /**
  * All page motion in one place. Content is fully visible without JS; every
  * hidden state is set here, and only when the visitor allows motion.
- * Returns a cleanup that reverts tweens, triggers, listeners and Lenis.
+ * Returns a cleanup that reverts tweens, splits, triggers, listeners and Lenis.
  */
 export function initMotion(root) {
   const q = (sel) => gsap.utils.toArray(sel, root);
@@ -19,7 +21,7 @@ export function initMotion(root) {
   mm.add(
     { motion: '(prefers-reduced-motion: no-preference)', fine: '(hover: hover) and (pointer: fine)' },
     ({ conditions }) => {
-      navState(root);
+      scrollState(root);
       if (!conditions.motion) return;
 
       // Lenis and ScrollTrigger on one loop: the GSAP ticker drives Lenis (seconds -> ms)
@@ -29,30 +31,19 @@ export function initMotion(root) {
       gsap.ticker.add(tick);
       gsap.ticker.lagSmoothing(0);
 
-      // the authored moment: the name rises out of its line masks while the drawing rules extend
-      gsap
-        .timeline({ defaults: { ease: EASE, duration: 1.3 } })
-        .from(q('[data-hero-line] > span'), { yPercent: 108, stagger: 0.09 })
-        .from(q('[data-hero-rule]'), { scaleX: 0, transformOrigin: 'left center', duration: 1.6, stagger: 0.08 }, 0)
-        .from(q('[data-hero-fade]'), { autoAlpha: 0, y: 14, stagger: 0.07, duration: 1.1 }, 0.5);
+      hero(root, q);
+      headings(q);
+      aboutLead(q);
+      experience(q);
+      skills(q);
+      contact(root);
 
-      gsap.to(q('[data-hero-name]'), {
-        yPercent: -14,
-        ease: 'none',
-        scrollTrigger: { trigger: root.querySelector('.hero'), start: 'top top', end: 'bottom top', scrub: true },
-      });
-
-      // section headings: masked rise
-      q('[data-heading] > span').forEach((el) =>
-        gsap.from(el, { yPercent: 105, duration: 1.2, ease: EASE, scrollTrigger: { trigger: el.parentElement, start: 'top 88%', once: true } }),
-      );
-
-      // blocks: one batched fade-up instead of a trigger per element
-      gsap.set(q('[data-reveal]'), { autoAlpha: 0, y: 26 });
+      // remaining blocks: one batched fade-up instead of a trigger per element
+      gsap.set(q('[data-reveal]'), { autoAlpha: 0, y: 32 });
       ScrollTrigger.batch(q('[data-reveal]'), {
         start: 'top 90%',
         once: true,
-        onEnter: (els) => gsap.to(els, { autoAlpha: 1, y: 0, duration: 1.1, ease: EASE, stagger: 0.08, overwrite: true }),
+        onEnter: (els) => gsap.to(els, { autoAlpha: 1, y: 0, duration: 1.1, ease: EASE, stagger: 0.1, overwrite: true }),
       });
 
       // timeline spine draws with scroll
@@ -65,9 +56,8 @@ export function initMotion(root) {
         }),
       );
 
-      q('.schematic').forEach(schematic);
-
-      const off = conditions.fine ? [...q('[data-magnetic]').map(magnetic), crosshair(root)] : [];
+      const off = q('.schematic').map((el) => schematic(el, conditions.fine));
+      if (conditions.fine) off.push(...q('[data-magnetic]').map(magnetic), crosshair(root));
 
       return () => {
         off.forEach((fn) => fn());
@@ -81,37 +71,155 @@ export function initMotion(root) {
   return () => mm.revert();
 }
 
-/** Nav: solid once the page moves, tucks away on the way down, returns on the way up. */
-function navState(root) {
+/** Progress hairline and nav state: solid once the page moves, tucked away going down, back going up. */
+function scrollState(root) {
   const nav = root.querySelector('.nav');
+  const bar = root.querySelector('.progress');
   ScrollTrigger.create({
     start: 0,
     end: 'max',
     onUpdate: (self) => {
       const y = self.scroll();
+      bar.style.transform = `scaleX(${self.progress})`;
       nav.classList.toggle('is-scrolled', y > 24);
       nav.classList.toggle('is-hidden', self.direction === 1 && y > 480);
     },
   });
 }
 
-/** Diagram: boxes settle, connections draw, then a signal travels each path while it is on screen. */
-function schematic(el) {
+/** The authored moment: letters of the name rise and settle in sequence while the drawing rules extend. */
+function hero(root, q) {
+  SplitText.create(q('[data-split-hero]'), {
+    type: 'words,chars',
+    autoSplit: true,
+    onSplit: (self) =>
+      gsap.from(self.chars, {
+        yPercent: 118,
+        rotate: 7,
+        transformOrigin: '0% 100%',
+        duration: 1.25,
+        ease: EASE,
+        stagger: 0.032,
+        delay: 0.1,
+      }),
+  });
+  SplitText.create(q('[data-hero-role]'), {
+    type: 'lines,words',
+    mask: 'lines',
+    autoSplit: true,
+    onSplit: (self) => gsap.from(self.words, { yPercent: 110, duration: 1.1, ease: EASE, stagger: 0.07, delay: 0.55 }),
+  });
+
+  gsap
+    .timeline({ defaults: { ease: EASE, duration: 1.3 } })
+    .from(q('[data-hero-rule]'), { scaleX: 0, transformOrigin: 'left center', duration: 1.8, stagger: 0.1 }, 0.15)
+    .from(q('[data-hero-fade]'), { autoAlpha: 0, y: 18, stagger: 0.08, duration: 1.1 }, 0.7);
+
+  gsap.to(q('[data-hero-name]'), {
+    yPercent: -18,
+    ease: 'none',
+    scrollTrigger: { trigger: root.querySelector('.hero'), start: 'top top', end: 'bottom top', scrub: true },
+  });
+}
+
+/** Section headings and project names: characters rise out of their line mask. */
+function headings(q) {
+  SplitText.create(q('[data-split]'), {
+    type: 'lines,chars',
+    mask: 'lines',
+    autoSplit: true,
+    onSplit: (self) =>
+      gsap.from(self.chars, {
+        yPercent: 110,
+        duration: 1.1,
+        ease: EASE,
+        stagger: 0.018,
+        scrollTrigger: once(self.elements[0], 'top 88%'),
+      }),
+  });
+}
+
+/** About lead reads itself in: words brighten as they cross the viewport, ending fully opaque. */
+function aboutLead(q) {
+  SplitText.create(q('[data-scrub-words]'), {
+    type: 'words',
+    autoSplit: true,
+    onSplit: (self) =>
+      gsap.fromTo(
+        self.words,
+        { opacity: 0.18 },
+        {
+          opacity: 1,
+          ease: 'none',
+          stagger: 0.1,
+          scrollTrigger: { trigger: self.elements[0], start: 'top 82%', end: 'bottom 50%', scrub: 0.5 },
+        },
+      ),
+  });
+}
+
+function experience(q) {
+  q('.job').forEach((job) =>
+    gsap
+      .timeline({ defaults: { ease: EASE, duration: 1 }, scrollTrigger: once(job) })
+      .from(job.querySelector('.job__period'), { autoAlpha: 0, x: -16 })
+      .from(job.querySelectorAll('.job__role, .job__where'), { autoAlpha: 0, y: 22, stagger: 0.08 }, '<0.05')
+      .from(job.querySelectorAll('.job__points li'), { autoAlpha: 0, y: 16, stagger: 0.09 }, '<0.2'),
+  );
+}
+
+function skills(q) {
+  q('.skills__row').forEach((row) =>
+    gsap
+      .timeline({ defaults: { ease: EASE, duration: 0.9 }, scrollTrigger: once(row, 'top 90%') })
+      .from(row.querySelector('dt'), { autoAlpha: 0, x: -18 })
+      .from(row.querySelectorAll('.pills li'), { autoAlpha: 0, y: 14, scale: 0.94, stagger: 0.035 }, '<0.08'),
+  );
+}
+
+/** The navy band opens out of a rounded inset as it arrives. */
+function contact(root) {
+  const el = root.querySelector('.contact');
+  gsap.fromTo(
+    el,
+    { clipPath: 'inset(6% 3% 0% 3% round 28px)' },
+    { clipPath: 'inset(0% 0% 0% 0% round 0px)', ease: 'none', scrollTrigger: { trigger: el, start: 'top bottom', end: 'top 25%', scrub: true } },
+  );
+}
+
+/**
+ * Diagram: the panel wipes open, boxes settle, connections draw, then a signal
+ * travels each path while it is on screen. Hovering the project speeds it up.
+ */
+function schematic(el, fine) {
   const nodes = el.querySelectorAll('[data-node]');
   const edges = el.querySelectorAll('[data-edge]');
   const pulses = el.querySelectorAll('[data-pulse]');
 
   gsap
-    .timeline({ scrollTrigger: { trigger: el, start: 'top 78%', once: true } })
-    .from(nodes, { autoAlpha: 0, y: 8, duration: 0.9, ease: EASE, stagger: 0.06 })
-    .fromTo(edges, { strokeDasharray: 1, strokeDashoffset: 1 }, { strokeDashoffset: 0, duration: 0.9, ease: 'power2.inOut', stagger: 0.07 }, 0.25);
+    .timeline({ scrollTrigger: once(el, 'top 80%') })
+    .from(el, { clipPath: 'inset(0% 0% 100% 0%)', duration: 1.1, ease: 'power4.inOut', clearProps: 'clipPath' })
+    .from(nodes, { autoAlpha: 0, y: 10, duration: 0.9, ease: EASE, stagger: 0.05 }, 0.5)
+    .fromTo(edges, { strokeDasharray: 1000, strokeDashoffset: 1000 }, { strokeDashoffset: 0, duration: 0.9, ease: 'power2.inOut', stagger: 0.06 }, 0.7);
 
+  // offsets are in pathLength=1000 units: GSAP rounds px values, so a 0..1 scale would snap
   const loop = gsap.fromTo(
     pulses,
-    { strokeDashoffset: 0.1 },
-    { strokeDashoffset: -1, duration: 2.4, ease: 'none', stagger: { each: 0.5, repeat: -1, repeatDelay: 2 }, paused: true },
+    { strokeDashoffset: 100 },
+    { strokeDashoffset: -1000, duration: 2.4, ease: 'none', stagger: { each: 0.5, repeat: -1, repeatDelay: 2 }, paused: true },
   );
   ScrollTrigger.create({ trigger: el, start: 'top bottom', end: 'bottom top', onToggle: (s) => (s.isActive ? loop.play() : loop.pause()) });
+
+  const card = el.closest('.project');
+  if (!fine || !card) return () => {};
+  const fast = () => gsap.to(loop, { timeScale: 3, duration: 0.5, ease: 'power2.out' });
+  const slow = () => gsap.to(loop, { timeScale: 1, duration: 0.8, ease: 'power2.out' });
+  card.addEventListener('pointerenter', fast);
+  card.addEventListener('pointerleave', slow);
+  return () => {
+    card.removeEventListener('pointerenter', fast);
+    card.removeEventListener('pointerleave', slow);
+  };
 }
 
 /** Pointer pull on primary controls. */
@@ -159,7 +267,7 @@ function crosshair(root) {
   hero.addEventListener('pointerleave', leave);
   return () => {
     hero.removeEventListener('pointermove', move);
-    hero.removeEventListener('pointerenter', enter);
     hero.removeEventListener('pointerleave', leave);
+    hero.removeEventListener('pointerenter', enter);
   };
 }

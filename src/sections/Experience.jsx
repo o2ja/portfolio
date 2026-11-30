@@ -10,7 +10,7 @@ export default function Experience() {
           <span className="jobs__spine" data-rule aria-hidden="true" />
           <ol>
           {experience.map((job) => (
-            <li key={job.role} className="job" data-reveal>
+            <li key={job.role} className="job">
               <p className="job__period mono">{job.period}</p>
               <div>
                 <h3 className="job__role">{job.role}</h3>

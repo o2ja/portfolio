@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowUp, ArrowUpRight, Check, Copy } from 'lucide-react';
 import { profile } from '../data/content';
 import Heading from '../components/Heading';
+import Roll from '../components/Roll';
 
 export default function Contact() {
   const [copied, setCopied] = useState(false);
@@ -30,7 +31,9 @@ export default function Contact() {
             <ArrowUpRight size={28} strokeWidth={1.5} aria-hidden="true" />
           </a>
           <button type="button" className="btn btn--ghost btn--invert" onClick={copy}>
-            <span aria-live="polite">{copied ? 'Copied' : 'Copy email'}</span>
+            <span aria-live="polite">
+              <Roll>{copied ? 'Copied' : 'Copy email'}</Roll>
+            </span>
             <span className="btn__icon" aria-hidden="true">
               {copied ? <Check size={15} strokeWidth={1.75} /> : <Copy size={15} strokeWidth={1.75} />}
             </span>

@@ -2,6 +2,7 @@ import { ArrowUpRight } from 'lucide-react';
 import { projects } from '../data/content';
 import Heading from '../components/Heading';
 import Schematic from '../components/Schematic';
+import Roll from '../components/Roll';
 
 export default function Work() {
   return (
@@ -17,14 +18,15 @@ export default function Work() {
         {projects.map((p) => (
           <article key={p.id} className="project" aria-labelledby={`${p.id}-title`}>
             <hr className="rule" />
-            <header className="project__head" data-reveal>
-              <h3 id={`${p.id}-title`} className="project__name">
+            <span className="project__accent" aria-hidden="true" />
+            <header className="project__head">
+              <h3 id={`${p.id}-title`} className="project__name" data-split>
                 {p.name}
               </h3>
               <p className="project__tagline">{p.tagline}</p>
               {p.liveUrl && (
                 <a href={p.liveUrl} className="btn btn--ghost" target="_blank" rel="noopener noreferrer" data-magnetic>
-                  {new URL(p.liveUrl).host}
+                  <Roll>{new URL(p.liveUrl).host}</Roll>
                   <span className="btn__icon" aria-hidden="true">
                     <ArrowUpRight size={16} strokeWidth={1.75} />
                   </span>

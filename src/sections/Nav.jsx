@@ -1,3 +1,5 @@
+import Roll from '../components/Roll';
+
 const LINKS = [
   { href: '#work', label: 'Work' },
   { href: '#experience', label: 'Experience' },
@@ -15,12 +17,14 @@ export default function Nav() {
         <ul className="nav__links">
           {LINKS.map((link) => (
             <li key={link.href}>
-              <a href={link.href}>{link.label}</a>
+              <a href={link.href}>
+                <Roll>{link.label}</Roll>
+              </a>
             </li>
           ))}
         </ul>
         <a href="#contact" className="btn btn--solid btn--sm">
-          Contact
+          <Roll>Contact</Roll>
         </a>
       </nav>
     </header>

@@ -180,13 +180,11 @@ hr {
 .h2 {
   font-size: clamp(2.5rem, 1.6rem + 3.4vw, 4.5rem);
 }
-/* line mask for the heading rise */
-[data-heading] > span {
-  display: inline-block;
-}
-[data-heading] {
-  overflow: clip;
-  padding-bottom: 0.08em;
+/* SplitText line masks: room for descenders */
+[data-split] > *,
+[data-hero-role] > * {
+  padding-bottom: 0.14em;
+  margin-bottom: -0.14em;
 }
 
 .lede {
@@ -293,6 +291,38 @@ hr {
   background-position: 100% 100%;
 }
 
+/* label that rolls to its duplicate on hover */
+.roll {
+  position: relative;
+  display: inline-flex;
+  overflow: hidden;
+  line-height: 1.3;
+}
+.roll > span {
+  display: block;
+  transition: translate 0.55s var(--ease-out);
+}
+.roll > span + span {
+  position: absolute;
+  inset: 100% 0 auto;
+}
+a:hover .roll > span,
+button:hover .roll > span {
+  translate: 0 -100%;
+}
+
+/* scroll progress hairline */
+.progress {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 25;
+  height: 2px;
+  background: var(--navy);
+  transform: scaleX(0);
+  transform-origin: left;
+  pointer-events: none;
+}
+
 /* ---------------------------------------------------------------- nav */
 
 .nav {
@@ -328,7 +358,24 @@ hr {
   color: var(--ink-2);
 }
 .nav__links a {
+  position: relative;
   transition: color var(--dur-fast);
+}
+.nav__links a::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -4px;
+  height: 1px;
+  background: var(--navy);
+  scale: 0 1;
+  transform-origin: right;
+  transition: scale var(--dur) var(--ease-out);
+}
+.nav__links a:hover::after {
+  scale: 1 1;
+  transform-origin: left;
 }
 .nav__links a:hover {
   color: var(--ink);
@@ -603,10 +650,52 @@ hr {
   width: 0.75rem;
   height: 1px;
   background: var(--navy);
+  transform-origin: left;
+  transition: scale 0.5s var(--ease-out);
+}
+
+/* card hover: accent rule draws in, diagram lifts, markers extend, arrow slides */
+.project {
+  position: relative;
+}
+.project__accent {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 2px;
+  margin-top: -0.5px;
+  background: var(--navy);
+  scale: 0 1;
+  transform-origin: left;
+  transition: scale 0.9s var(--ease-out);
+}
+.project:hover .project__accent,
+.project:focus-within .project__accent {
+  scale: 1 1;
+}
+.project:hover .schematic {
+  translate: 0 -6px;
+  border-color: var(--ink-3);
+  box-shadow: 0 2px 4px rgb(15 31 58 / 0.04), 0 28px 48px -28px rgb(15 31 58 / 0.32);
+}
+.project:hover .project__points li::before {
+  scale: 1.8 1;
+}
+.project:hover .project__points li:nth-child(2)::before {
+  transition-delay: 60ms;
+}
+.project:hover .project__points li:nth-child(3)::before {
+  transition-delay: 120ms;
+}
+.project:hover .schematic__pulses path {
+  stroke-width: 3.5;
+}
+.project:hover .btn__icon {
+  transform: translate(3px, -3px) rotate(-45deg);
 }
 
 /* diagram panel: a sheet of drafting paper */
 .schematic {
+  transition: translate 0.6s var(--ease-out), box-shadow 0.6s var(--ease-out), border-color 0.6s var(--ease-out);
   background-color: var(--surface);
   background-image: linear-gradient(var(--line-soft) 1px, transparent 1px),
     linear-gradient(90deg, var(--line-soft) 1px, transparent 1px);
@@ -615,15 +704,22 @@ hr {
   border-radius: 6px;
   padding: clamp(1rem, 2.5vw, 2rem);
 }
-.schematic__scroll {
-  overflow-x: auto;
-  scrollbar-width: thin;
-}
 .schematic svg {
   display: block;
   width: 100%;
-  min-width: 520px;
   height: auto;
+}
+/* one graph, two layouts: top-to-bottom flow fits a phone without scrolling */
+.schematic__svg--wide {
+  display: none !important;
+}
+@media (min-width: 768px) {
+  .schematic__svg--wide {
+    display: block !important;
+  }
+  .schematic__svg--tall {
+    display: none !important;
+  }
 }
 .schematic__edges path {
   fill: none;
@@ -631,11 +727,12 @@ hr {
   stroke-width: 1.25;
 }
 .schematic__pulses path {
+  transition: stroke-width 0.4s var(--ease-out);
   fill: none;
   stroke: var(--navy);
   stroke-width: 2.5;
-  stroke-dasharray: 0.1 2;
-  stroke-dashoffset: 0.1;
+  stroke-dasharray: 100 2000;
+  stroke-dashoffset: 100;
 }
 .node rect {
   fill: var(--surface);
@@ -702,6 +799,17 @@ hr {
   height: 9px;
   background: var(--paper);
   border: 1px solid var(--navy);
+  transition: background var(--dur) var(--ease-out), rotate var(--dur) var(--ease-out);
+}
+.job:hover::before {
+  background: var(--navy);
+  rotate: 45deg;
+}
+.job__period {
+  transition: color var(--dur-fast);
+}
+.job:hover .job__period {
+  color: var(--navy);
 }
 .job__period {
   color: var(--ink-3);
@@ -754,8 +862,33 @@ hr {
 .skills__row dt {
   font-weight: 560;
 }
-.skills__row .tags {
+/* skill pills: outlined, fill navy on hover */
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+.pills li {
+  padding: 0.3rem 0.85rem;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
   color: var(--ink-2);
+  font-size: 0.9375rem;
+  transition: background var(--dur-fast) var(--ease-out), color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out), translate var(--dur) var(--ease-out);
+}
+.pills li:hover {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: var(--on-navy);
+  translate: 0 -2px;
+}
+.skills__row dt {
+  transition: color var(--dur-fast);
+}
+.skills__row:hover dt {
+  color: var(--navy);
 }
 @media (min-width: 720px) {
   .skills__row {

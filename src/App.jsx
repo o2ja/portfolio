@@ -24,6 +24,7 @@ export default function App() {
           <span />
         </div>
       </div>
+      <div className="progress" aria-hidden="true" />
       <Nav />
       <main id="main">
         <Hero />

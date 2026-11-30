@@ -7,7 +7,7 @@ export default function About() {
       <div className="shell split">
         <Heading id="about-title">About</Heading>
         <div className="about__body">
-          <p className="about__lead" data-reveal>
+          <p className="about__lead" data-scrub-words>
             {summary.lead}
           </p>
           {summary.body.map((p) => (

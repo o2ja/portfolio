@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { projects, experience, skills } from '../src/data/content.js';
-import { route } from '../src/lib/schematic.js';
+import { route, stack, STACK_W } from '../src/lib/schematic.js';
 
 // routing: side-by-side nodes join facing edges, stacked nodes join top/bottom
 assert.equal(route({ x: 0, y: 0, w: 100 }, { x: 200, y: 0, w: 100 }), 'M100 20H150V20H200');
@@ -20,7 +20,20 @@ for (const p of projects) {
   assert.equal(ids.size, p.system.nodes.length, `${p.id}: duplicate node id`);
   for (const n of p.system.nodes) assert.ok(n.x >= 0 && n.x + n.w <= 640 && n.y >= 0 && n.y + 40 <= 340, `${p.id}/${n.id}: off canvas`);
   for (const [a, b] of p.system.edges) assert.ok(ids.has(a) && ids.has(b), `${p.id}: edge ${a}->${b}`);
+
+  // mobile layout: inside the narrow canvas, and every edge drops exactly one row (no line crosses a box)
+  const tall = stack(p.system);
+  const at = Object.fromEntries(tall.nodes.map((n) => [n.id, n]));
+  for (const n of tall.nodes) assert.ok(n.x >= 0 && n.x + n.w <= STACK_W + 0.01 && n.w >= 150, `${p.id}/${n.id}: stack width`);
+  for (const [a, b] of p.system.edges) assert.equal(at[b].y - at[a].y, 70, `${p.id}: stacked edge ${a}->${b} skips a row`);
 }
+// a skipped row is detected: c sits two rows below a
+assert.notEqual(
+  ((s) => s.nodes.find((n) => n.id === 'c').y - s.nodes.find((n) => n.id === 'a').y)(
+    stack({ nodes: ['a', 'b', 'c'].map((id) => ({ id, w: 1 })), edges: [['a', 'b'], ['b', 'c'], ['a', 'c']] }),
+  ),
+  70,
+);
 assert.equal(experience.length, 2);
 assert.equal(skills.length, 5);
 
