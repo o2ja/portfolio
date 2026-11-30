@@ -5,11 +5,16 @@ import Lenis from 'lenis';
 import 'lenis/dist/lenis.css';
 
 gsap.registerPlugin(ScrollTrigger, SplitText);
+// mobile URL bar showing/hiding resizes the viewport: don't recompute every trigger for it
+ScrollTrigger.config({ ignoreMobileResize: true });
+
+/** Desktop pointer: the only place Lenis, the cursor and the crosshair exist. */
+export const finePointer = typeof window !== 'undefined' && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
 
 const EASE = 'expo.out';
 let lenis = null; // live instance while smooth scroll runs, for the palette's jumps
 
-/** Scroll to a section by id: through Lenis when it runs, natively otherwise. */
+/** Scroll to a section by id: through Lenis on desktop, native (CSS smooth) on touch. */
 export function scrollToId(id) {
   const el = document.getElementById(id);
   // start first: a later start() (palette closing) would reset and cancel the scroll in flight
@@ -42,16 +47,17 @@ export function initMotion(root) {
       if (!conditions.motion) return;
       const intro = curtain(root);
 
-      // Lenis and ScrollTrigger on one loop: the GSAP ticker drives Lenis (seconds -> ms)
-      lenis = new Lenis({ autoRaf: false, anchors: true });
-      lenis.on('scroll', ScrollTrigger.update);
+      // Lenis on desktop only: touch keeps native momentum scrolling. One loop: the GSAP ticker drives Lenis (s to ms)
       const tick = (t) => lenis.raf(t * 1000);
-      gsap.ticker.add(tick);
-      gsap.ticker.lagSmoothing(0);
+      if (conditions.fine) {
+        lenis = new Lenis({ autoRaf: false, anchors: true });
+        lenis.on('scroll', ScrollTrigger.update);
+        gsap.ticker.add(tick);
+        gsap.ticker.lagSmoothing(0);
+      }
 
-      hero(root, q, intro);
+      hero(root, q, intro, conditions.fine);
       headings(q);
-      aboutLead(q);
       experience(q);
       skills(q);
       q('[data-band]').forEach(band);
@@ -79,6 +85,7 @@ export function initMotion(root) {
 
       return () => {
         off.forEach((fn) => fn());
+        if (!lenis) return;
         gsap.ticker.remove(tick);
         gsap.ticker.lagSmoothing(500, 33);
         lenis.destroy();
@@ -106,28 +113,29 @@ function scrollState(root) {
   });
 }
 
-/** The authored moment: letters of the name rise and settle in sequence while the drawing rules extend. */
-function hero(root, q, intro) {
-  SplitText.create(q('[data-split-hero]'), {
-    type: 'words,chars',
-    autoSplit: true,
-    onSplit: (self) =>
-      gsap.from(self.chars, {
-        yPercent: 118,
-        rotate: 7,
-        transformOrigin: '0% 100%',
-        duration: 1.25,
-        ease: EASE,
-        stagger: 0.032,
-        delay: intro,
-      }),
-  });
+/**
+ * The authored moment: the name rises out of its line masks while the drawing
+ * rules extend. Letter by letter on desktop only; phones move two whole lines.
+ */
+function hero(root, q, intro, fine) {
+  const rise = { yPercent: 118, duration: 1.25, ease: EASE, delay: intro };
+  if (fine)
+    SplitText.create(q('[data-split-hero]'), {
+      type: 'chars',
+      autoSplit: true,
+      onSplit: (self) => gsap.from(self.chars, { ...rise, rotate: 7, transformOrigin: '0% 100%', stagger: 0.032 }),
+    });
+  else gsap.from(q('[data-split-hero]'), { ...rise, stagger: 0.1 });
   SplitText.create(q('[data-hero-role]'), {
-    type: 'lines,words',
+    type: 'lines',
     mask: 'lines',
     autoSplit: true,
-    onSplit: (self) => gsap.from(self.words, { yPercent: 110, duration: 1.1, ease: EASE, stagger: 0.07, delay: intro + 0.45 }),
+    onSplit: (self) => gsap.from(self.lines, { yPercent: 110, duration: 1.1, ease: EASE, stagger: 0.08, delay: intro + 0.45 }),
   });
+
+  // the status ping only runs while the hero is on screen
+  const el = root.querySelector('.hero');
+  ScrollTrigger.create({ trigger: el, start: 'top bottom', end: 'bottom top', toggleClass: { targets: el, className: 'is-live' } });
 
   gsap
     .timeline({ defaults: { ease: EASE, duration: 1.3 }, delay: intro })
@@ -142,40 +150,17 @@ function hero(root, q, intro) {
   gsap.to(q('[data-hero-name]'), { yPercent: -14, ease: 'none', scrollTrigger: leave });
 }
 
-/** Section headings and project names: characters rise out of their line mask. */
+/** Section headings and project names: whole lines rise out of their mask, once (lines, not chars: a few nodes each). */
 function headings(q) {
-  SplitText.create(q('[data-split]'), {
-    type: 'lines,chars',
-    mask: 'lines',
-    autoSplit: true,
-    onSplit: (self) =>
-      gsap.from(self.chars, {
-        yPercent: 110,
-        duration: 1.1,
-        ease: EASE,
-        stagger: 0.018,
-        scrollTrigger: once(self.elements[0], 'top 88%'),
-      }),
-  });
-}
-
-/** About lead reads itself in: words brighten as they cross the viewport, ending fully opaque. */
-function aboutLead(q) {
-  SplitText.create(q('[data-scrub-words]'), {
-    type: 'words',
-    autoSplit: true,
-    onSplit: (self) =>
-      gsap.fromTo(
-        self.words,
-        { opacity: 0.18 },
-        {
-          opacity: 1,
-          ease: 'none',
-          stagger: 0.1,
-          scrollTrigger: { trigger: self.elements[0], start: 'top 82%', end: 'bottom 50%', scrub: 0.5 },
-        },
-      ),
-  });
+  q('[data-split]').forEach((el) =>
+    SplitText.create(el, {
+      type: 'lines',
+      mask: 'lines',
+      autoSplit: true,
+      onSplit: (self) =>
+        gsap.from(self.lines, { yPercent: 110, duration: 1.1, ease: EASE, stagger: 0.08, scrollTrigger: once(el, 'top 88%') }),
+    }),
+  );
 }
 
 function experience(q) {
@@ -208,13 +193,16 @@ function curtain(root) {
   return 0.55;
 }
 
-/** Dark bands open out of a rounded inset as they arrive. */
+/** Dark bands: their content lifts in once on arrival (transform + opacity only, no scrubbed clip-path repaint). */
 function band(el) {
-  gsap.fromTo(
-    el,
-    { clipPath: 'inset(6% 3% 0% 3% round 28px)' },
-    { clipPath: 'inset(0% 0% 0% 0% round 0px)', ease: 'none', scrollTrigger: { trigger: el, start: 'top bottom', end: 'top 25%', scrub: true } },
-  );
+  gsap.from(el.querySelector('.shell'), {
+    autoAlpha: 0,
+    y: 56,
+    duration: 1.2,
+    ease: EASE,
+    clearProps: 'transform,opacity,visibility',
+    scrollTrigger: once(el, 'top 85%'),
+  });
 }
 
 /**
@@ -226,12 +214,14 @@ function schematic(el, fine) {
   const edges = el.querySelectorAll('[data-edge]');
   const pulses = el.querySelectorAll('[data-pulse]');
 
+  // entrance: panel, boxes, then connections fade up; opacity/transform only, transforms cleared after
   gsap
     .timeline({ scrollTrigger: once(el, 'top 80%') })
-    .from(el, { clipPath: 'inset(0% 0% 100% 0%)', duration: 1.1, ease: 'power4.inOut', clearProps: 'clipPath' })
-    .from(nodes, { autoAlpha: 0, y: 10, duration: 0.9, ease: EASE, stagger: 0.05 }, 0.5)
-    .fromTo(edges, { strokeDasharray: 1000, strokeDashoffset: 1000 }, { strokeDashoffset: 0, duration: 0.9, ease: 'power2.inOut', stagger: 0.06 }, 0.7);
+    .from(el, { autoAlpha: 0, y: 40, duration: 1.1, ease: EASE, clearProps: 'transform' })
+    .from(nodes, { autoAlpha: 0, y: 10, duration: 0.9, ease: EASE, stagger: 0.05, clearProps: 'transform' }, 0.35)
+    .from(edges, { autoAlpha: 0, duration: 0.8, ease: 'power2.out', stagger: 0.05 }, 0.55);
 
+  // idle signal: only plays while the diagram is on screen (paused on leave in either direction).
   // offsets are in pathLength=1000 units: GSAP rounds px values, so a 0..1 scale would snap
   const loop = gsap.fromTo(
     pulses,
@@ -277,6 +267,7 @@ function magnetic(el) {
 function crosshair(root) {
   const hero = root.querySelector('.hero');
   const cross = hero.querySelector('.hero__cross');
+  if (!cross) return () => {};
   const [h, v] = cross.children;
   const y = gsap.quickTo(h, 'y', { duration: 0.5, ease: 'power3' });
   const x = gsap.quickTo(v, 'x', { duration: 0.5, ease: 'power3' });
@@ -309,6 +300,7 @@ function crosshair(root) {
 function cursor(root) {
   // two layers: the blended mark, and the label outside the blend so it keeps palette colours
   const [el, label] = root.querySelectorAll('.cursor');
+  if (!label) return () => {};
   const html = document.documentElement;
   const x = gsap.quickTo([el, label], 'x', { duration: 0.35, ease: 'power3' });
   const y = gsap.quickTo([el, label], 'y', { duration: 0.35, ease: 'power3' });

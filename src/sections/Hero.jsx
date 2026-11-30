@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ArrowDownRight } from 'lucide-react';
 import { profile } from '../data/content';
 import Roll from '../components/Roll';
+import { finePointer } from '../lib/motion';
 
 const clock = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Amman', hour: '2-digit', minute: '2-digit' });
 
@@ -14,10 +15,12 @@ export default function Hero() {
 
   return (
     <section className="hero" aria-labelledby="hero-title">
-      <div className="hero__cross" aria-hidden="true">
-        <span />
-        <span />
-      </div>
+      {finePointer && (
+        <div className="hero__cross" aria-hidden="true">
+          <span />
+          <span />
+        </div>
+      )}
       <div className="shell hero__inner">
         <div className="hero__top mono" data-hero-fade>
           <p>

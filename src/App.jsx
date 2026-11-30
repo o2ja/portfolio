@@ -1,5 +1,5 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { initMotion } from './lib/motion';
+import { initMotion, finePointer } from './lib/motion';
 import Nav from './sections/Nav';
 import Hero from './sections/Hero';
 import About from './sections/About';
@@ -23,8 +23,12 @@ export default function App() {
         <span className="curtain__mark mono">Omar Al Ajarmeh</span>
         <span className="curtain__mark mono">Portfolio 2026</span>
       </div>
-      <div className="cursor" aria-hidden="true" />
-      <div className="cursor cursor__label" aria-hidden="true" />
+      {finePointer && (
+        <>
+          <div className="cursor" aria-hidden="true" />
+          <div className="cursor cursor__label" aria-hidden="true" />
+        </>
+      )}
       <div className="guides" aria-hidden="true">
         <div className="shell">
           <span />

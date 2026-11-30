@@ -31,6 +31,13 @@
 
 /* ---------------------------------------------------------------- base */
 
+/* touch devices scroll natively: smooth in-page jumps there; Lenis owns desktop scrolling and must not be fought */
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.lenis) {
+    scroll-behavior: smooth;
+  }
+}
+
 *,
 *::before,
 *::after {
@@ -464,7 +471,10 @@ kbd {
   inset: 0;
   border-radius: 50%;
   border: 1px solid var(--navy);
-  animation: ping 2.4s var(--ease-out) infinite;
+  animation: ping 2.4s var(--ease-out) infinite paused;
+}
+.hero.is-live .status__dot::after {
+  animation-play-state: running; /* toggled by ScrollTrigger: idle off screen */
 }
 @keyframes ping {
   from {
@@ -482,7 +492,6 @@ kbd {
   font-weight: 620;
   letter-spacing: -0.04em;
   line-height: 0.9;
-  will-change: transform;
 }
 .hero__name .line {
   display: block;
